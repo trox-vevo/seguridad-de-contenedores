@@ -1,0 +1,17 @@
+{
+  "name": "qhatu-seguridad-contenedores",
+  "version": "1.0.0",
+  "description": "Demo de seguridad en contenedores para Qhatu: variante insegura vs endurecida, con auditoria automatizada",
+  "private": true,
+  "scripts": {
+    "setup": "node scripts/generar-secretos.js",
+    "up": "docker compose up -d --build",
+    "down": "docker compose down -v",
+    "auditar": "node src/auditar.js",
+    "panel": "node src/panel.js",
+    "test": "node --test test/checks.test.js && npm --prefix app test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

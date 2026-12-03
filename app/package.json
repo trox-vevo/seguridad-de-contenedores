@@ -1,0 +1,17 @@
+{
+  "name": "qhatu-vendedores-demo",
+  "version": "1.0.0",
+  "description": "Servicio minimo de Vendedores (Qhatu) usado para la demo de seguridad en contenedores",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/app.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

@@ -1,0 +1,85 @@
+# Demo: seguridad en contenedores (Qhatu - modulo Vendedores)
+# Antes de levantar: node scripts/generar-secretos.js
+#   docker compose up -d --build
+
+name: qhatu-seguridad
+
+services:
+  # ------------------------------------------------------------------
+  # VARIANTE INSEGURA (a proposito)
+  # ------------------------------------------------------------------
+  vend-inseguro:
+    build:
+      context: .
+      dockerfile: inseguro/Dockerfile
+    image: qhatu-vendedores:inseguro
+    container_name: vend-inseguro
+    ports:
+      - "3001:3000"
+    environment:
+      DB_HOST: db-inseguro
+    depends_on:
+      - db-inseguro
+
+  db-inseguro:
+    image: postgres:16-alpine
+    container_name: db-inseguro
+    environment:
+      POSTGRES_PASSWORD: postgres        # credencial debil y en texto plano
+    ports:
+      - "5433:5432"                      # base de datos publicada al host
+
+  # ------------------------------------------------------------------
+  # VARIANTE ENDURECIDA
+  # ------------------------------------------------------------------
+  vend-seguro:
+    build:
+      context: .
+      dockerfile: seguro/Dockerfile
+    image: qhatu-vendedores:seguro
+    container_name: vend-seguro
+    ports:
+      - "3002:3000"
+    environment:
+      API_SECRET_FILE: /run/secrets/api_secret   # secreto en tiempo de ejecucion
+      DB_HOST: db-seguro
+    secrets:
+      - api_secret
+    read_only: true                      # sistema de archivos de solo lectura
+    tmpfs:
+      - /tmp                             # unico lugar escribible (en memoria)
+    cap_drop:
+      - ALL                              # sin capabilities de Linux
+    security_opt:
+      - no-new-privileges:true           # el proceso no puede escalar privilegios
+    pids_limit: 100                      # limite de procesos
+    mem_limit: 128m                      # limite de memoria
+    memswap_limit: 128m                  # sin swap extra
+    cpus: 0.5
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      - db-seguro
+
+  db-seguro:
+    image: postgres:16-alpine
+    container_name: db-seguro
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    # sin "ports": solo es alcanzable desde la red interna "backend"
+    networks:
+      - backend
+
+networks:
+  frontend: {}
+  backend:
+    internal: true                       # sin salida a internet ni acceso desde el host
+
+secrets:
+  api_secret:
+    file: ./secrets/api_secret.txt
+  db_password:
+    file: ./secrets/db_password.txt
